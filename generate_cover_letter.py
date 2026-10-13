@@ -8,15 +8,18 @@ but the letter is a standalone document: it is not published on the site and
 reads none of its content from index.html.
 
 The default is a speculative application (Initiativbewerbung) addressed to a
-hiring team. Pass --company/--recipient/--role to target a named vacancy.
+hiring team. Pass --company/--recipient/--role to target a named vacancy, or
+--spec with a per-application JSON file for a letter tailored to one job ad:
+an opening hook, a requirements-vs-experience table and a "why you" line.
 
 Requirements:
     pip install -r requirements-cv.txt
     playwright install chromium
 
 Usage:
-    python generate_cover_letter.py [--lang en|de] [--company NAME]
-        [--recipient LINES] [--role TITLE] [--date TEXT] [--photo] [--output PDF]
+    python generate_cover_letter.py [--lang en|de] [--spec JSON] [--company NAME]
+        [--recipient LINES] [--role TITLE] [--ref REF] [--date TEXT] [--photo]
+        [--output PDF]
 """
 
 from __future__ import annotations
@@ -24,6 +27,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime as dt
+import html
+import json
 import pathlib
 import re
 import sys
@@ -87,28 +92,35 @@ LOCALE = {
         "subject_label": "Subject",
         "subject": "Application for an open position",
         "subject_role": "Application for the position of {role}",
+        "subject_ref": " — ref. {ref}",
         "salutation_generic": "Dear Hiring Team,",
         "salutation_named": "Dear {recipient},",
-        "body": [
-            "Thank you for the opportunity to submit my details. I am writing to express my "
-            "interest in a role in securities operations — reconciliation, settlements or "
-            "custody. Over 5+ years at BNP Paribas I reconciled cash and custody positions on "
-            "SWIFT MT 535/536/940/950, matched trades and settlements across FX, money "
-            "markets, commodities and equity, and ran fee and commission reconciliation for "
-            "BGC/GFI, TP ICAP, Tradition, Bloomberg, Morgan Stanley and JP Morgan.",
-            "Hiring me costs nothing beyond the salary. I already live in Germany and "
-            "already hold a Chancenkarte (§20a AufenthG), so there is no sponsorship to arrange, no "
-            "visa procedure to run and no fee — I can start immediately. A concrete job offer "
-            "is enough to begin converting the permit to unrestricted full-time authorisation, "
-            "no signed contract required at that point, and until then the same law permits a "
-            "risk-free two-week full-time trial (details enclosed).",
-            "I am based in Germany. My working language is "
-            "English; I am also building my German alongside my day-to-day work.",
-            "I have attached my CV together with the requested personal and educational "
-            "documents. I would be glad to discuss how I can support your team, and I am "
-            "available for an interview at any time.",
+        # Body order: opening (or the spec's hook), match table, why line,
+        # cost, close. Every claim must trace to a fact on the CV.
+        "opening": (
+            "At BNP Paribas I cut the handling time of our equity reconciliation from 8 hours "
+            "to 4, and manual reconciliation effort by 30% with auto-matching rules. That is the work I want to bring to a securities operations "
+            "team in Germany — reconciliation, settlements or custody. Over 5+ years I "
+            "reconciled positions on SWIFT MT 535/536/940/950, matched trades and settlements "
+            "across FX, money markets, commodities and equity, and ran fee and commission "
+            "reconciliation for BGC/GFI, TP ICAP, Tradition, Bloomberg, Morgan Stanley and "
+            "JP Morgan."
+        ),
+        "match_label": "What the role asks for — and what I bring",
+        "cost": (
+            "Hiring me costs nothing beyond the salary. I already live in Germany on a "
+            "Chancenkarte (§20a AufenthG), so there is no sponsorship, no visa procedure and "
+            "no fee. A job offer is enough to start converting my permit to full-time work, "
+            "and until then I can work up to 20 hours a week, plus a two-week full-time "
+            "trial (details enclosed)."
+        ),
+        "close": [
+            "I would welcome 15 minutes to talk through how I could support your team. I am "
+            "free for a call or an interview at short notice, in person or by video.",
         ],
-        "closing": "Thank you for your time and consideration.",
+        # Empty: the close above already ends on the ask; a thank-you line after
+        # it only dilutes it.
+        "closing": "",
         "signoff": "Kind regards,",
         "enclosures_label": "Enclosures",
         "enclosures": "CV · Certificates · Chancenkarte · What hiring me costs you · Blank EzB form · Personal documents",
@@ -125,19 +137,25 @@ LOCALE = {
         "subject_label": "Betreff",
         "subject": "Initiativbewerbung",
         "subject_role": "Bewerbung als {role}",
+        "subject_ref": " — Kennziffer {ref}",
         "salutation_generic": "Sehr geehrte Damen und Herren,",
         # Gendered adjective ending: resolved from the Frau/Herr prefix in
         # _salutation(), because "Sehr geehrte Herr Müller" is wrong German and
         # the "/r" workaround reads as a form letter.
         "salutation_named": "Sehr geehrte{ending} {recipient},",
-        "body": [
+        "match_label": "Ihre Anforderungen — meine Erfahrung",
+        # German text unchanged from the original letter; only the English one
+        # was rewritten, since applications now target English-language roles.
+        "opening": (
             "vielen Dank für die Möglichkeit, Ihnen meine Unterlagen zu übersenden. Hiermit "
             "bewerbe ich mich um eine Position in der Wertpapierabwicklung — Reconciliation, "
             "Settlement oder Custody. In über 5 Jahren bei BNP Paribas habe ich Cash- und "
             "Custody-Positionen über SWIFT MT 535/536/940/950 abgestimmt, Trades und "
             "Settlements über FX, Geldmarkt, Commodities und Equity gematcht und die "
             "Gebühren- und Provisionsabstimmung für BGC/GFI, TP ICAP, Tradition, Bloomberg, "
-            "Morgan Stanley und JP Morgan verantwortet.",
+            "Morgan Stanley und JP Morgan verantwortet."
+        ),
+        "cost": (
             "Meine Einstellung kostet Sie nichts außer dem Gehalt. Ich lebe bereits in "
             "Deutschland und besitze bereits eine Chancenkarte (§20a AufenthG) — daher ist "
             "keine Sponsorship, kein Visumverfahren und keine Gebühr erforderlich, und ich "
@@ -145,7 +163,9 @@ LOCALE = {
             "in eine uneingeschränkte Arbeitserlaubnis in Vollzeit anzustoßen — ein "
             "unterschriebener Arbeitsvertrag ist dafür noch nicht nötig —, und bis dahin "
             "erlaubt dasselbe Gesetz eine risikofreie zweiwöchige Probebeschäftigung in "
-            "Vollzeit (Details in der Anlage).",
+            "Vollzeit (Details in der Anlage)."
+        ),
+        "close": [
             "Ich wohne in Deutschland. Meine Arbeitssprache ist "
             "Englisch; parallel baue ich meine Deutschkenntnisse weiter aus.",
             "Meinen Lebenslauf sowie die angeforderten persönlichen Unterlagen und Zeugnisse "
@@ -169,6 +189,9 @@ LOCALE = {
 # sender block, recipient block, date right, bold subject, body, signature).
 # ---------------------------------------------------------------------------
 
+# No letter-spacing anywhere: Chromium then places each glyph separately and
+# PDF text extractors (and so ATS parsers) read "ANALYST" as "A NA LY ST".
+# tests/test_text_layer.py guards this.
 _CSS = """
 @page { size: A4; margin: 18mm 20mm 15mm 20mm; }
 
@@ -207,7 +230,6 @@ body {
   font-family: var(--mono);
   font-size: 19pt;
   font-weight: 600;
-  letter-spacing: 2px;
   line-height: 1.1;
   text-transform: uppercase;
 }
@@ -242,7 +264,7 @@ body {
   justify-content: space-between;
   align-items: flex-start;
   gap: 20pt;
-  margin-top: 18pt;
+  margin-top: 14pt;
 }
 
 .lt-recipient { font-size: 10pt; line-height: 1.5; }
@@ -250,7 +272,6 @@ body {
 .lt-block-label {
   font-family: var(--mono);
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 3pt;
@@ -267,7 +288,7 @@ body {
 
 /* ── Subject ── */
 .lt-subject {
-  margin-top: 20pt;
+  margin-top: 14pt;
   padding-bottom: 5pt;
   border-bottom: 1px solid var(--border);
 }
@@ -275,7 +296,6 @@ body {
 .lt-subject-text {
   font-size: 10.5pt;
   font-weight: bold;
-  letter-spacing: 0.2px;
 }
 
 /* ── Body ── */
@@ -287,6 +307,41 @@ body {
 
 .lt-closing { margin-top: 12pt; }
 
+/* ── Match table (--spec): job-ad requirement left, evidence right ── */
+.lt-match { margin: 2pt 0 11pt; }
+
+.lt-match-label {
+  font-family: var(--mono);
+  font-size: 7pt;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 3pt;
+}
+
+.lt-match-row {
+  display: flex;
+  gap: 10pt;
+  align-items: baseline;
+  border-top: 1px solid var(--border);
+  padding: 3.5pt 0;
+}
+
+.lt-match-row:last-child { border-bottom: 1px solid var(--border); }
+
+.lt-match-ask {
+  flex: 0 0 34%;
+  font-size: 8.8pt;
+  font-style: italic;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.lt-match-have {
+  flex: 1;
+  font-size: 8.8pt;
+  line-height: 1.4;
+}
+
 /* ── Sign-off ── */
 /* The typed name closes the letter; there is no rule above it and no blank gap,
    because the PDF is sent as-is and nothing here is meant to be signed by hand. */
@@ -296,7 +351,6 @@ body {
   font-family: var(--mono);
   font-weight: 600;
   font-size: 10pt;
-  letter-spacing: 1px;
   margin-top: 5pt;
 }
 
@@ -310,7 +364,6 @@ body {
 
 .lt-enclosures-label {
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 2pt;
@@ -319,13 +372,12 @@ body {
 /* ── Footer: identical strapline to the CV ── */
 .lt-footer {
   font-family: var(--mono);
-  margin-top: 22pt;
+  margin-top: 14pt;
   padding-top: 7pt;
   border-top: 1px solid var(--border);
   font-size: 7.5pt;
   color: #444;
   text-align: center;
-  letter-spacing: 1px;
 }
 
 .lt-footer-line { margin-bottom: 2.5pt; }
@@ -356,8 +408,15 @@ def render_html(
     salutation_name: str = "",
     date: str = "",
     photo: bool = False,
+    ref: str = "",
+    hook: str = "",
+    match: list[list[str]] | None = None,
+    why: str = "",
 ) -> str:
+    """Render the letter. hook, match and why come from a --spec file and are
+    plain text (escaped here); the LOCALE strings are trusted markup."""
     loc = LOCALE[lang]
+    esc = html.escape
 
     words = NAME.upper().split()
     name_html = (
@@ -391,14 +450,39 @@ def render_html(
         else ""
     )
 
-    recipient_html = "<br>".join(recipient)
+    recipient_html = "<br>".join(esc(line) for line in recipient)
 
     subject = (
-        loc["subject_role"].format(role=role) if role else loc["subject"]
+        loc["subject_role"].format(role=esc(role)) if role else loc["subject"]
     )
-    salutation = _salutation(loc, lang, salutation_name)
+    if ref:
+        subject += loc["subject_ref"].format(ref=esc(ref))
+    salutation = esc(_salutation(loc, lang, salutation_name))
 
-    body_html = "".join(f"<p>{p}</p>" for p in loc["body"])
+    match_html = ""
+    if match:
+        rows = "".join(
+            f'<div class="lt-match-row">'
+            f'<div class="lt-match-ask">{esc(ask)}</div>'
+            f'<div class="lt-match-have">{esc(have)}</div>'
+            f'</div>'
+            for ask, have in match
+        )
+        match_html = (
+            f'<div class="lt-match">'
+            f'<div class="lt-match-label">{loc["match_label"]}</div>{rows}</div>'
+        )
+
+    body_html = (
+        f"<p>{esc(hook) if hook else loc['opening']}</p>"
+        + match_html
+        + (f"<p>{esc(why)}</p>" if why else "")
+        + f"<p>{loc['cost']}</p>"
+        + "".join(f"<p>{p}</p>" for p in loc["close"])
+    )
+    closing_html = (
+        f'<div class="lt-closing">{loc["closing"]}</div>' if loc["closing"] else ""
+    )
     footer_html = "".join(
         f'<div class="lt-footer-line">{line}</div>' for line in loc["footer"]
     )
@@ -436,7 +520,7 @@ def render_html(
   <div class="lt-body">
     <div class="lt-salutation">{salutation}</div>
     {body_html}
-    <div class="lt-closing">{loc["closing"]}</div>
+    {closing_html}
   </div>
 
   <div class="lt-sign">
@@ -467,9 +551,51 @@ async def _render_pdf(html: str, output: pathlib.Path) -> None:
         await browser.close()
 
 
+SPEC_KEYS = {"lang", "company", "recipient", "role", "ref", "name", "hook", "match", "why"}
+MAX_MATCH_ROWS = 4
+
+
+def load_spec(path: pathlib.Path) -> dict:
+    """Read and validate a per-application spec. See README for the format."""
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{path}: {exc}") from exc
+    if not isinstance(spec, dict):
+        raise ValueError(f"{path}: top level must be an object")
+    if unknown := set(spec) - SPEC_KEYS:
+        raise ValueError(f"{path}: unknown keys {sorted(unknown)}")
+    if spec.get("lang", "en") not in LOCALE:
+        raise ValueError(f"{path}: lang must be one of {sorted(LOCALE)}")
+    if not isinstance(spec.get("recipient", []), list):
+        raise ValueError(f"{path}: recipient must be a list of lines")
+    match = spec.get("match", [])
+    if not isinstance(match, list) or len(match) > MAX_MATCH_ROWS or not all(
+        isinstance(row, list) and len(row) == 2 and all(isinstance(c, str) and c.strip() for c in row)
+        for row in match
+    ):
+        raise ValueError(
+            f"{path}: match must be up to {MAX_MATCH_ROWS} "
+            '["requirement", "evidence"] pairs of non-empty strings'
+        )
+    return spec
+
+
+def _page_count(pdf: pathlib.Path) -> int:
+    from pypdf import PdfReader
+
+    return len(PdfReader(pdf).pages)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate a PDF cover letter")
-    parser.add_argument("--lang", choices=sorted(LOCALE), default="en")
+    parser.add_argument("--lang", choices=sorted(LOCALE), default=None,
+                        help="Letter language (default: the spec's, else en)")
+    parser.add_argument(
+        "--spec",
+        help="Per-application JSON (hook, match table, why line, recipient, role, ref); "
+             "flags given on the command line override its values",
+    )
     parser.add_argument(
         "--company",
         default="",
@@ -481,6 +607,7 @@ def main() -> None:
         help="Extra recipient lines, '|'-separated (e.g. 'Musterstr. 1|50667 Köln')",
     )
     parser.add_argument("--role", default="", help="Job title, used in the subject line")
+    parser.add_argument("--ref", default="", help="Job reference number, appended to the subject")
     parser.add_argument(
         "--name",
         default="",
@@ -493,32 +620,58 @@ def main() -> None:
         help="Add the portrait to the header (off by default: the photo belongs "
              "on the Lebenslauf, not the Anschreiben)",
     )
-    parser.add_argument("--output", help="Output PDF path (default: derived from --lang)")
+    parser.add_argument("--output", help="Output PDF path (default: derived from --lang, "
+                                         "or next to the spec)")
     args = parser.parse_args()
 
-    loc = LOCALE[args.lang]
-    lines = [args.company] if args.company else []
-    lines += loc["default_recipient"] if not args.name else [args.name]
+    spec: dict = {}
+    if args.spec:
+        try:
+            spec = load_spec(pathlib.Path(args.spec))
+        except ValueError as exc:
+            parser.error(str(exc))
+
+    lang = args.lang or spec.get("lang", "en")
+    company = args.company or spec.get("company", "")
+    name = args.name or spec.get("name", "")
+    loc = LOCALE[lang]
+    lines = [company] if company else []
+    lines += loc["default_recipient"] if not name else [name]
     if args.recipient:
         lines += [p.strip() for p in args.recipient.split("|") if p.strip()]
+    else:
+        lines += [line for line in spec.get("recipient", []) if line.strip()]
 
     defaults = {
-        "en": REPO_ROOT / "Arun-Murugan-Cover-Letter.pdf",
-        "de": REPO_ROOT / "Arun-Murugan-Anschreiben.pdf",
+        "en": "Arun-Murugan-Cover-Letter.pdf",
+        "de": "Arun-Murugan-Anschreiben.pdf",
     }
-    output = pathlib.Path(args.output) if args.output else defaults[args.lang]
+    if args.output:
+        output = pathlib.Path(args.output)
+    elif args.spec:
+        output = pathlib.Path(args.spec).parent / defaults[lang]
+    else:
+        output = REPO_ROOT / defaults[lang]
 
-    html = render_html(
-        args.lang,
+    html_doc = render_html(
+        lang,
         recipient=lines,
-        role=args.role,
-        salutation_name=args.name,
+        role=args.role or spec.get("role", ""),
+        salutation_name=name,
         date=args.date,
         photo=args.photo,
+        ref=args.ref or spec.get("ref", ""),
+        hook=spec.get("hook", ""),
+        match=spec.get("match"),
+        why=spec.get("why", ""),
     )
 
     print(f"Rendering PDF → {output}")
-    asyncio.run(_render_pdf(html, output))
+    asyncio.run(_render_pdf(html_doc, output))
+    # A cover letter that spills onto a second page reads as unedited; fail
+    # loudly so the spec gets trimmed instead of the PDF going out.
+    if (pages := _page_count(output)) != 1:
+        sys.exit(f"Error: {output} is {pages} pages — shorten the hook, why line or match rows.")
     print("Done.")
 
 
