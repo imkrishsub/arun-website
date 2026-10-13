@@ -77,13 +77,33 @@ python3 generate_cover_letter.py --lang de \
 ```
 
 - `--recipient` takes `|`-separated address lines.
-- `--role` replaces the generic subject line.
+- `--role` replaces the generic subject line; `--ref` appends the job reference.
 - `--name` replaces the generic salutation. In German, give the honorific
   (`Frau Schmidt`, `Herr Müller`) — the adjective ending follows from it.
 - `--photo` adds the portrait to the header. Off by default: in a German
   Bewerbung the photo belongs on the Lebenslauf (or a Deckblatt), not on the
   Anschreiben.
 - `--date` overrides the date, `--output` the file path.
+
+### Tailored letter for one job ad
+
+Put the application's details in a JSON file and pass it with `--spec`. The PDF
+is written next to the spec unless `--output` is given:
+
+```bash
+python3 generate_cover_letter.py --spec applications/<company>/letter.json
+```
+
+| Key | Meaning |
+| --- | --- |
+| `company`, `recipient`, `role`, `ref`, `name`, `lang` | Same as the flags above; `recipient` is a list of lines. Flags override them. |
+| `hook` | Opening paragraph written for this employer. Replaces the generic opening. |
+| `match` | Up to 4 `["requirement from the ad", "evidence from the CV"]` pairs, shown as a table. |
+| `why` | Optional one-line reason for this employer. |
+
+Every claim in `hook`, `match` and `why` must trace to a fact on the CV. The
+script fails if the letter runs past one page, so trim the spec rather than
+the layout. `tests/fixtures/letter-example.json` is a complete example.
 
 ## Cost-to-hire overview (work authorization)
 

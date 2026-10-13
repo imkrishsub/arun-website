@@ -1,0 +1,29 @@
+{
+  "company": "Morgan Stanley Europe SE",
+  "recipient": [
+    "Große Gallusstraße 18",
+    "60312 Frankfurt am Main"
+  ],
+  "role": "Analyst, Settlements Group",
+  "ref": "EXAMPLE-0000",
+  "hook": "For 1.5 years at BNP Paribas I ran commission reconciliation for Morgan Stanley, and I would like to do settlements work from inside your Frankfurt Settlements Group. Along the way I halved the handling time of our equity reconciliation, from 8 hours to 4.",
+  "match": [
+    [
+      "Settlement of OTC and exchange-traded trades",
+      "Matched internal against execution-broker trades across FX, money markets, commodities and equity at BNP Paribas"
+    ],
+    [
+      "Trade confirmation and break investigation",
+      "Reconciled fee and commission flows for BGC/GFI, TP ICAP, Tradition, Bloomberg, Morgan Stanley and JP Morgan; ran auto-matching rules that cut manual effort by 30%"
+    ],
+    [
+      "Cash and ledger reconciliation",
+      "Processed SWIFT MT 940/950/910/900/535/536 for cash and custody reconciliation"
+    ],
+    [
+      "Process improvement",
+      "Built an Excel tool for Back Office and Settlements that saves 1–2 hours a day; authored the team's SOPs"
+    ]
+  ],
+  "why": "Working on settlements at a firm whose flows I already reconciled is the most direct use of my five years in operations."
+}
