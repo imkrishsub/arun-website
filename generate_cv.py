@@ -249,6 +249,9 @@ def _font_css() -> str:
     return "\n".join(faces)
 
 
+# No letter-spacing anywhere: Chromium then places each glyph separately and
+# PDF text extractors (and so ATS parsers) read "ANALYST" as "A NA LY ST".
+# tests/test_text_layer.py guards this.
 _CSS_TEMPLATE = """
 @page { size: A4; margin: 13mm 15mm 13mm 15mm; }
 
@@ -307,7 +310,6 @@ body {
   font-family: var(--mono);
   font-size: 21pt;
   font-weight: 600;
-  letter-spacing: 2px;
   line-height: 1.1;
 }
 
@@ -316,7 +318,6 @@ body {
 .cv-title {
   font-family: var(--mono);
   font-size: 8.5pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--muted);
   margin-top: 3pt;
@@ -334,7 +335,6 @@ body {
   border: 1px solid var(--border);
   padding: 1.5pt 6pt;
   font-size: 7.5pt;
-  letter-spacing: 0.5px;
   color: var(--muted);
 }
 
@@ -378,7 +378,6 @@ body {
 .sec-num {
   font-family: var(--mono);
   font-size: 7.5pt;
-  letter-spacing: 2px;
   color: var(--gold);
   text-transform: uppercase;
 }
@@ -387,7 +386,6 @@ body {
   font-size: 8.5pt;
   font-weight: bold;
   text-transform: uppercase;
-  letter-spacing: 1.5px;
 }
 
 .sec-rule {
@@ -435,7 +433,6 @@ body {
   font-family: var(--mono);
   font-size: 7.5pt;
   font-weight: 600;
-  letter-spacing: 0.5px;
   text-transform: uppercase;
   padding: 1pt 6pt;
 }
@@ -463,7 +460,6 @@ body {
   font-family: var(--mono);
   font-size: 7.5pt;
   color: var(--gold);
-  letter-spacing: 1px;
   text-transform: uppercase;
   margin: 2pt 0 4pt;
 }
@@ -538,7 +534,6 @@ body {
   font-size: 7.5pt;
   color: #aaa;
   text-align: center;
-  letter-spacing: 1px;
 }
 
 .cv-footer-line { margin-bottom: 2.5pt; }

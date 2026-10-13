@@ -23,6 +23,18 @@ you have no `make` (Windows has none by default).
 > the extracted text is garbage, which means an ATS scanner reads nothing. That
 > is why there is no CI workflow for it.
 
+## Tests
+
+```bash
+python3 -m pytest tests
+```
+
+Run on macOS, for the reason above. `tests/test_text_layer.py` renders every
+document in both languages and checks that its text layer extracts cleanly,
+since ATS parsers read that layer rather than the page. Don't add CSS
+`letter-spacing` to the generators: it makes extractors read "ANALYST" as
+"A NA LY ST", and the test fails on it.
+
 ## CV / Lebenslauf
 
 `generate_cv.py` reads a source page and renders a two-page A4 PDF that keeps the

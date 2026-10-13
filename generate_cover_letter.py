@@ -169,6 +169,9 @@ LOCALE = {
 # sender block, recipient block, date right, bold subject, body, signature).
 # ---------------------------------------------------------------------------
 
+# No letter-spacing anywhere: Chromium then places each glyph separately and
+# PDF text extractors (and so ATS parsers) read "ANALYST" as "A NA LY ST".
+# tests/test_text_layer.py guards this.
 _CSS = """
 @page { size: A4; margin: 18mm 20mm 15mm 20mm; }
 
@@ -207,7 +210,6 @@ body {
   font-family: var(--mono);
   font-size: 19pt;
   font-weight: 600;
-  letter-spacing: 2px;
   line-height: 1.1;
   text-transform: uppercase;
 }
@@ -250,7 +252,6 @@ body {
 .lt-block-label {
   font-family: var(--mono);
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 3pt;
@@ -275,7 +276,6 @@ body {
 .lt-subject-text {
   font-size: 10.5pt;
   font-weight: bold;
-  letter-spacing: 0.2px;
 }
 
 /* ── Body ── */
@@ -296,7 +296,6 @@ body {
   font-family: var(--mono);
   font-weight: 600;
   font-size: 10pt;
-  letter-spacing: 1px;
   margin-top: 5pt;
 }
 
@@ -310,7 +309,6 @@ body {
 
 .lt-enclosures-label {
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 2pt;
@@ -325,7 +323,6 @@ body {
   font-size: 7.5pt;
   color: #444;
   text-align: center;
-  letter-spacing: 1px;
 }
 
 .lt-footer-line { margin-bottom: 2.5pt; }

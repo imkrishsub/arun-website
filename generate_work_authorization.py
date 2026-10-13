@@ -228,6 +228,9 @@ LOCALE = {
 }
 
 
+# No letter-spacing anywhere: Chromium then places each glyph separately and
+# PDF text extractors (and so ATS parsers) read "ANALYST" as "A NA LY ST".
+# tests/test_text_layer.py guards this.
 _CSS = """
 @page { size: A4; margin: 18mm 20mm 15mm 20mm; }
 
@@ -260,7 +263,6 @@ body {
   font-family: var(--mono);
   font-size: 15pt;
   font-weight: 600;
-  letter-spacing: 2px;
   line-height: 1.1;
   text-transform: uppercase;
 }
@@ -285,7 +287,6 @@ body {
 .wa-kicker {
   font-family: var(--mono);
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 4pt;
@@ -313,7 +314,6 @@ body {
 .wa-myths-label {
   font-family: var(--mono);
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-top: 10pt;
@@ -350,7 +350,6 @@ body {
 .wa-stages-label {
   font-family: var(--mono);
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-top: 10pt;
@@ -374,7 +373,6 @@ body {
   font-family: var(--mono);
   font-size: 7pt;
   color: var(--gold);
-  letter-spacing: 1px;
 }
 
 .wa-stage-title {
@@ -411,7 +409,6 @@ body {
 .wa-trial-label {
   font-family: var(--mono);
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
 }
@@ -440,7 +437,6 @@ body {
 .wa-sources-label {
   font-family: var(--mono);
   font-size: 7pt;
-  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 4pt;
@@ -478,7 +474,6 @@ body {
   font-size: 7pt;
   color: #444;
   text-align: center;
-  letter-spacing: 0.5px;
 }
 """
 
