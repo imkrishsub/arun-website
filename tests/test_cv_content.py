@@ -29,3 +29,22 @@ def test_roles_with_a_metric_lead_with_it():
         bullets = role["bullets"]
         if any(re.search(r"\d+\s*%|\d+\s*hrs", b) for b in bullets):
             assert re.search(r"\d", bullets[0]), f"{role['company']}: first bullet has no result"
+
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}
+
+
+def _years(period: str) -> float:
+    (m1, y1), (m2, y2) = re.findall(r"([A-Z][a-z]{2}) (\d{4})", period)[:2]
+    return ((int(y2) - int(y1)) * 12 + _MONTHS[m2] - _MONTHS[m1]) / 12
+
+
+def test_bnp_tenure_claim_matches_role_dates():
+    # The profile once claimed "5+ years at BNP Paribas" against 3.5 years of
+    # dates on the same CV — a recruiter checking the two would catch it.
+    actual = sum(_years(r["period"]) for r in DATA["experience"] if r["company"] == "BNP Paribas")
+    profile = " ".join(DATA["description"].split())
+    claimed = re.search(r"(\d+(?:\.\d+)?)\+?(?: years)?[^.—]{0,40}at BNP Paribas", profile)
+    assert claimed, "profile should state the BNP Paribas tenure"
+    assert float(claimed.group(1)) <= round(actual, 1)
