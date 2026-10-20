@@ -100,7 +100,7 @@ LOCALE = {
         "opening": (
             "At BNP Paribas I cut the handling time of our equity reconciliation from 8 hours "
             "to 4, and manual reconciliation effort by 30% with auto-matching rules. That is the work I want to bring to a securities operations "
-            "team in Germany — reconciliation, settlements or custody. Over 5+ years I "
+            "team in Germany — reconciliation, settlements or custody. In my 3.5 years there I "
             "reconciled positions on SWIFT MT 535/536/940/950, matched trades and settlements "
             "across FX, money markets, commodities and equity, and ran fee and commission "
             "reconciliation for BGC/GFI, TP ICAP, Tradition, Bloomberg, Morgan Stanley and "
@@ -149,7 +149,7 @@ LOCALE = {
         "opening": (
             "vielen Dank für die Möglichkeit, Ihnen meine Unterlagen zu übersenden. Hiermit "
             "bewerbe ich mich um eine Position in der Wertpapierabwicklung — Reconciliation, "
-            "Settlement oder Custody. In über 5 Jahren bei BNP Paribas habe ich Cash- und "
+            "Settlement oder Custody. In 3,5 Jahren bei BNP Paribas habe ich Cash- und "
             "Custody-Positionen über SWIFT MT 535/536/940/950 abgestimmt, Trades und "
             "Settlements über FX, Geldmarkt, Commodities und Equity gematcht und die "
             "Gebühren- und Provisionsabstimmung für BGC/GFI, TP ICAP, Tradition, Bloomberg, "
