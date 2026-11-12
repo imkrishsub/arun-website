@@ -53,6 +53,29 @@ applications outside securities operations.
 The CV content lives in the HTML pages — edit `index.html` / `de/index.html` and
 re-run the build. Nothing is duplicated in the Python.
 
+### Tailored CV for one job ad
+
+Put the overrides in a JSON file and pass it with `--spec`. The PDF is written
+next to the spec unless `--output` is given; everything the spec leaves out
+comes from the source page:
+
+```bash
+python3 generate_cv.py --spec applications/<company>/cv.json
+```
+
+| Key | Meaning |
+| --- | --- |
+| `role` | Title line under the name and in the footer. |
+| `description` | Professional profile. |
+| `tags` | Header tags; the first is highlighted. |
+| `address` | Address shown in the contact line. |
+| `skills` | `core` and/or `tools`: lists of `[name, level]`, level one of `Expert`, `Advanced`, `Proficient`, `Familiar`. |
+| `bullets` | Role title as on the CV (e.g. `PROCESS ASSOCIATE`) → replacement bullets. |
+| `footer` | Footer lines under the name. |
+
+As with the letter, every claim must trace to a fact on the CV, and the script
+fails if the PDF runs past two pages.
+
 ## Cover letter / Anschreiben
 
 `generate_cover_letter.py` renders a one-page A4 letter in the same visual
@@ -100,6 +123,8 @@ python3 generate_cover_letter.py --spec applications/<company>/letter.json
 | `hook` | Opening paragraph written for this employer. Replaces the generic opening. |
 | `match` | Up to 4 `["requirement from the ad", "evidence from the CV"]` pairs, shown as a table. |
 | `why` | Optional one-line reason for this employer. |
+| `cost`, `close`, `enclosures` | Replace the fixed hiring-cost paragraph, closing paragraph and enclosures line, e.g. for an agency (ANÜ) assignment the defaults don't describe. |
+| `footer` | List of footer lines, replacing the default. |
 
 Every claim in `hook`, `match` and `why` must trace to a fact on the CV. The
 script fails if the letter runs past one page, so trim the spec rather than

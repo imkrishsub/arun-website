@@ -412,9 +412,14 @@ def render_html(
     hook: str = "",
     match: list[list[str]] | None = None,
     why: str = "",
+    cost: str = "",
+    close: str = "",
+    enclosures: str = "",
+    footer: list[str] | None = None,
 ) -> str:
-    """Render the letter. hook, match and why come from a --spec file and are
-    plain text (escaped here); the LOCALE strings are trusted markup."""
+    """Render the letter. hook, match, why and the cost/close/enclosures/footer
+    overrides come from a --spec file and are plain text (escaped here); the
+    LOCALE strings are trusted markup."""
     loc = LOCALE[lang]
     esc = html.escape
 
@@ -477,14 +482,15 @@ def render_html(
         f"<p>{esc(hook) if hook else loc['opening']}</p>"
         + match_html
         + (f"<p>{esc(why)}</p>" if why else "")
-        + f"<p>{loc['cost']}</p>"
-        + "".join(f"<p>{p}</p>" for p in loc["close"])
+        + f"<p>{esc(cost) if cost else loc['cost']}</p>"
+        + (f"<p>{esc(close)}</p>" if close else "".join(f"<p>{p}</p>" for p in loc["close"]))
     )
     closing_html = (
         f'<div class="lt-closing">{loc["closing"]}</div>' if loc["closing"] else ""
     )
     footer_html = "".join(
-        f'<div class="lt-footer-line">{line}</div>' for line in loc["footer"]
+        f'<div class="lt-footer-line">{line}</div>'
+        for line in ([esc(f) for f in footer] if footer else loc["footer"])
     )
 
     return f"""<!DOCTYPE html>
@@ -530,7 +536,7 @@ def render_html(
 
   <div class="lt-enclosures">
     <div class="lt-enclosures-label">{loc["enclosures_label"]}</div>
-    {loc["enclosures"]}
+    {esc(enclosures) if enclosures else loc["enclosures"]}
   </div>
 
   <div class="lt-footer">
@@ -551,7 +557,12 @@ async def _render_pdf(html: str, output: pathlib.Path) -> None:
         await browser.close()
 
 
-SPEC_KEYS = {"lang", "company", "recipient", "role", "ref", "name", "hook", "match", "why"}
+SPEC_KEYS = {"lang", "company", "recipient", "role", "ref", "name", "hook", "match", "why",
+             "cost", "close", "enclosures", "footer"}
+# Spec keys that replace a fixed LOCALE paragraph. The default cost paragraph
+# and footer describe a direct hire; an agency (ANÜ) assignment or any other
+# set-up they don't fit needs its own wording.
+TEXT_OVERRIDES = ("cost", "close", "enclosures")
 MAX_MATCH_ROWS = 4
 
 
@@ -569,6 +580,12 @@ def load_spec(path: pathlib.Path) -> dict:
         raise ValueError(f"{path}: lang must be one of {sorted(LOCALE)}")
     if not isinstance(spec.get("recipient", []), list):
         raise ValueError(f"{path}: recipient must be a list of lines")
+    for key in TEXT_OVERRIDES:
+        if key in spec and not (isinstance(spec[key], str) and spec[key].strip()):
+            raise ValueError(f"{path}: {key} must be a non-empty string")
+    footer = spec.get("footer", [])
+    if not isinstance(footer, list) or not all(isinstance(f, str) and f.strip() for f in footer):
+        raise ValueError(f"{path}: footer must be a list of non-empty strings")
     match = spec.get("match", [])
     if not isinstance(match, list) or len(match) > MAX_MATCH_ROWS or not all(
         isinstance(row, list) and len(row) == 2 and all(isinstance(c, str) and c.strip() for c in row)
@@ -664,6 +681,10 @@ def main() -> None:
         hook=spec.get("hook", ""),
         match=spec.get("match"),
         why=spec.get("why", ""),
+        cost=spec.get("cost", ""),
+        close=spec.get("close", ""),
+        enclosures=spec.get("enclosures", ""),
+        footer=spec.get("footer"),
     )
 
     print(f"Rendering PDF → {output}")

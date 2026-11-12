@@ -26,6 +26,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import copy
+import html
+import json
 import pathlib
 import re
 import sys
@@ -213,6 +216,96 @@ def extract(html: str) -> dict:
         "education": education,
         "languages": languages,
     }
+
+
+# ---------------------------------------------------------------------------
+# Per-application spec (--spec)
+# ---------------------------------------------------------------------------
+
+SPEC_KEYS = {"role", "description", "tags", "address", "skills", "bullets", "footer"}
+MAX_PAGES = 2
+
+# Badge level as written in a spec → the badge class the site uses for it.
+_LEVEL_CLS = {"expert": "expert", "advanced": "advanced", "proficient": "proficient",
+              "familiar": "basic"}
+
+
+def _str_list(value) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) and v.strip() for v in value)
+
+
+def load_spec(path: pathlib.Path) -> dict:
+    """Read and validate a per-application CV spec. See README for the format."""
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{path}: {exc}") from exc
+    if not isinstance(spec, dict):
+        raise ValueError(f"{path}: spec must be a JSON object")
+    if unknown := set(spec) - SPEC_KEYS:
+        raise ValueError(f"{path}: unknown keys {sorted(unknown)}")
+    for key in ("role", "description", "address"):
+        if key in spec and not (isinstance(spec[key], str) and spec[key].strip()):
+            raise ValueError(f"{path}: {key} must be a non-empty string")
+    for key in ("tags", "footer"):
+        if key in spec and not _str_list(spec[key]):
+            raise ValueError(f"{path}: {key} must be a list of non-empty strings")
+    skills = spec.get("skills", {})
+    if not isinstance(skills, dict) or set(skills) - {"core", "tools"} or not all(
+        isinstance(rows, list) and all(
+            isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and r[0].strip()
+            and isinstance(r[1], str) and r[1].lower() in _LEVEL_CLS
+            for r in rows
+        )
+        for rows in skills.values()
+    ):
+        raise ValueError(
+            f"{path}: skills must map core/tools to [name, level] pairs, "
+            f"level one of {sorted(_LEVEL_CLS)}"
+        )
+    bullets = spec.get("bullets", {})
+    if not isinstance(bullets, dict) or not all(_str_list(b) for b in bullets.values()):
+        raise ValueError(f"{path}: bullets must map a role title to a list of strings")
+    return spec
+
+
+def apply_spec(data: dict, spec: dict) -> dict:
+    """Return a copy of the extracted CV data with the spec's overrides applied.
+
+    Spec text is plain text and is escaped here; the extracted site text is
+    inserted as it is.
+    """
+    esc = html.escape
+    d = copy.deepcopy(data)
+    if role := spec.get("role"):
+        person = d["full_name"].split("·")[0].strip() or "Arun Murugan"
+        d["full_name"] = f"{person} · {esc(role)}"
+    if desc := spec.get("description"):
+        d["description"] = esc(desc)
+    if tags := spec.get("tags"):
+        d["tags"] = [{"text": esc(t), "highlight": i == 0} for i, t in enumerate(tags)]
+    if addr := spec.get("address"):
+        d["contact"]["address"] = esc(addr)
+    for panel, rows in spec.get("skills", {}).items():
+        d["skills"][panel] = [
+            {"name": esc(name), "level": level.capitalize(), "cls": _LEVEL_CLS[level.lower()]}
+            for name, level in rows
+        ]
+    roles = {exp["role"] for exp in d["experience"]}
+    if unknown := set(spec.get("bullets", {})) - roles:
+        raise ValueError(f"bullets: no role titled {sorted(unknown)} — use one of {sorted(roles)}")
+    for exp in d["experience"]:
+        if exp["role"] in spec.get("bullets", {}):
+            exp["bullets"] = [esc(b) for b in spec["bullets"][exp["role"]]]
+    if footer := spec.get("footer"):
+        d["footer"] = [esc(line) for line in footer]
+    return d
+
+
+def _page_count(pdf: pathlib.Path) -> int:
+    from pypdf import PdfReader
+
+    return len(PdfReader(pdf).pages)
 
 
 # ---------------------------------------------------------------------------
@@ -763,7 +856,7 @@ def render_html(data: dict, lang: str = "en", generic: bool = False) -> str:
 
     footer_ident = f"{person_name} &nbsp;·&nbsp; {role}" if role else person_name
     footer_html = "".join(
-        f'<div class="cv-footer-line">{line}</div>' for line in loc["footer"]
+        f'<div class="cv-footer-line">{line}</div>' for line in d.get("footer", loc["footer"])
     )
 
     return f"""<!DOCTYPE html>
@@ -891,6 +984,11 @@ def main() -> None:
         action="store_true",
         help="Drop the sought-role line under the name and in the footer",
     )
+    parser.add_argument(
+        "--spec",
+        help="Per-application JSON overriding role, profile, tags, skills, bullets, "
+             "address and footer; the PDF is written next to it unless --output is given",
+    )
     args = parser.parse_args()
 
     defaults = {
@@ -902,17 +1000,31 @@ def main() -> None:
     default_source, default_output = defaults[(args.lang, args.generic)]
 
     source = pathlib.Path(args.source) if args.source else default_source
-    output = pathlib.Path(args.output) if args.output else default_output
+    if args.output:
+        output = pathlib.Path(args.output)
+    elif args.spec:
+        output = pathlib.Path(args.spec).parent / default_output.name
+    else:
+        output = default_output
 
     if not source.exists():
         sys.exit(f"Error: source file not found: {source}")
 
     html_source = source.read_text(encoding="utf-8")
     data = extract(html_source)
+    if args.spec:
+        try:
+            data = apply_spec(data, load_spec(pathlib.Path(args.spec)))
+        except ValueError as exc:
+            sys.exit(f"Error: {exc}")
     cv_html = render_html(data, args.lang, generic=args.generic)
 
     print(f"Rendering PDF → {output}")
     asyncio.run(_render_pdf(cv_html, output))
+    # A tailored CV that spills onto a third page goes out looking padded;
+    # fail loudly so the spec gets trimmed instead.
+    if args.spec and (pages := _page_count(output)) > MAX_PAGES:
+        sys.exit(f"Error: {output} is {pages} pages — shorten the profile, bullets or skills.")
     print("Done.")
 
 
