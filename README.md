@@ -125,6 +125,7 @@ python3 generate_cover_letter.py --spec applications/<company>/letter.json
 | `why` | Optional one-line reason for this employer. |
 | `cost`, `close`, `enclosures` | Replace the fixed hiring-cost paragraph, closing paragraph and enclosures line, e.g. for an agency (ANÜ) assignment the defaults don't describe. |
 | `footer` | List of footer lines, replacing the default. |
+| `address` | Address shown in the header contact line, replacing the default country. |
 
 Every claim in `hook`, `match` and `why` must trace to a fact on the CV. The
 script fails if the letter runs past one page, so trim the spec rather than

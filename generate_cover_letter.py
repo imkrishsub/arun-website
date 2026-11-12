@@ -416,6 +416,7 @@ def render_html(
     close: str = "",
     enclosures: str = "",
     footer: list[str] | None = None,
+    address: str = "",
 ) -> str:
     """Render the letter. hook, match, why and the cost/close/enclosures/footer
     overrides come from a --spec file and are plain text (escaped here); the
@@ -436,7 +437,7 @@ def render_html(
     # Same lowercase word markers as the CV: the embedded Plex subsets are
     # latin-only, so ✉ ☎ ⌂ would fall back to a system font.
     contact_parts = [
-        f"addr {', '.join(p for p in (STREET, COUNTRY[lang]) if p)}",
+        f"addr {esc(address) if address else ', '.join(p for p in (STREET, COUNTRY[lang]) if p)}",
         f"mail {_link(f'mailto:{EMAIL}', EMAIL)}",
         f"tel {_link(_tel_href(PHONE), PHONE)}",
         f"www {_link(f'https://{WEBSITE}', WEBSITE)}",
@@ -558,11 +559,11 @@ async def _render_pdf(html: str, output: pathlib.Path) -> None:
 
 
 SPEC_KEYS = {"lang", "company", "recipient", "role", "ref", "name", "hook", "match", "why",
-             "cost", "close", "enclosures", "footer"}
+             "cost", "close", "enclosures", "footer", "address"}
 # Spec keys that replace a fixed LOCALE paragraph. The default cost paragraph
 # and footer describe a direct hire; an agency (ANÜ) assignment or any other
 # set-up they don't fit needs its own wording.
-TEXT_OVERRIDES = ("cost", "close", "enclosures")
+TEXT_OVERRIDES = ("cost", "close", "enclosures", "address")
 MAX_MATCH_ROWS = 4
 
 
@@ -685,6 +686,7 @@ def main() -> None:
         close=spec.get("close", ""),
         enclosures=spec.get("enclosures", ""),
         footer=spec.get("footer"),
+        address=spec.get("address", ""),
     )
 
     print(f"Rendering PDF → {output}")
