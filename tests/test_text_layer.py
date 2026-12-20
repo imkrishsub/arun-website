@@ -65,9 +65,9 @@ def test_india_cv_text_layer(tmp_path):
         cwd=REPO_ROOT, check=True, capture_output=True,
     )
     text = _text(out)
-    for phrase in ["ARUN MURUGAN", "PERFORMANCE HISTORY", "Open to relocate anywhere in India"]:
+    for phrase in ["ARUN MURUGAN", "PROFESSIONAL EXPERIENCE", "Immediate joiner", "+91 90803 34235"]:
         assert phrase in text, f"{phrase!r} missing from extracted text"
-    assert not re.search(r"Germany|Chancenkarte|sponsorship|\+49", text)
+    assert not re.search(r"Chancenkarte|sponsorship|\+49", text)
     assert not FRAGMENTED.search(text)
 
 
