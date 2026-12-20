@@ -56,9 +56,17 @@ INDIA = generate_cv.for_india(DATA)
 
 
 def test_india_cv_drops_germany_content():
-    html = generate_cv.render_html(INDIA, "en", market="in")
-    assert not generate_cv.GERMANY_ONLY.search(html.split("<body>", 1)[1])
-    assert "+49" not in html
+    body = generate_cv.render_html(INDIA, "en", market="in").split("<body>", 1)[1]
+    assert not generate_cv.GERMANY_ONLY.search(body)
+    # Germany appears only as international experience in the profile.
+    assert body.count("Germany") == generate_cv.INDIA["summary_tail"].count("Germany")
+
+
+def test_india_cv_india_specifics():
+    body = generate_cv.render_html(INDIA, "en", market="in").split("<body>", 1)[1]
+    assert "Immediate joiner" in [t["text"] for t in INDIA["tags"]]
+    assert "Professional experience" in body and "Performance history" not in body
+    assert 'href="tel:+919080334235"' in body
 
 
 def test_india_cv_states_relocation():

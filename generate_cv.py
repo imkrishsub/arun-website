@@ -99,21 +99,25 @@ LOCALE = {
 # German employer changes. The site stays Germany-facing, so the swap happens
 # here rather than in index.html.
 INDIA = {
-    "footer": [
-        "Open to relocate anywhere in India",
-        "Available to start immediately",
-    ],
+    "phone": "+91 90803 34235",
     "address": "India",
-    # Placeholder until the real +91 number is supplied. Printed without a
-    # tel: link while it still contains X.
-    "phone": "+91 XXXXX XXXXX",
+    # "Immediate joiner" is the phrase Indian recruiters and job portals
+    # search for.
+    "tag": "Immediate joiner",
+    "experience_heading": "Professional experience",
+    "footer": [
+        "Immediate joiner — open to relocation across India",
+        "+91 90803 34235 · arunmuruganmail@gmail.com",
+    ],
     # Replaces the profile's closing sentence about German residence and
-    # work authorization, which means nothing to an Indian employer.
-    "summary_tail": "Open to relocating anywhere in India and available to start immediately.",
+    # work authorization. The time in Germany stays, framed as international
+    # experience, which is an asset to an Indian employer.
+    "summary_tail": "Now with international work experience in Germany; open to relocating "
+                    "anywhere in India and available to join immediately.",
 }
 
-# Words that must not reach the India CV.
-GERMANY_ONLY = re.compile(r"Germany|Chancenkarte|sponsorship|visa", re.I)
+# German work-authorization talk that must not reach the India CV.
+GERMANY_ONLY = re.compile(r"Chancenkarte|sponsorship|visa|resident in Germany|\+49", re.I)
 
 
 # ---------------------------------------------------------------------------
@@ -650,13 +654,14 @@ def for_india(data: dict) -> dict:
     """Return a copy of the extracted English CV data adapted for India."""
     d = dict(data)
     d["tags"] = [t for t in data["tags"] if not GERMANY_ONLY.search(t["text"])]
+    d["tags"].append({"text": INDIA["tag"], "highlight": False})
     # The profile ends with the German-residence pitch; cut from there.
     summary = re.split(r"\s*Already resident in Germany", data["description"], maxsplit=1)[0]
     d["description"] = f"{summary.rstrip()} {INDIA['summary_tail']}"
     d["contact"] = {**data["contact"], "phone": INDIA["phone"], "address": INDIA["address"]}
     if GERMANY_ONLY.search(d["description"]):
         # The site copy changed and the cut no longer removes the Germany pitch.
-        sys.exit("Error: India CV profile still mentions Germany — update for_india()")
+        sys.exit("Error: India CV profile still has the German-residence pitch — update for_india()")
     return d
 
 
@@ -665,7 +670,9 @@ def render_html(data: dict, lang: str = "en", generic: bool = False, market: str
     contact = d["contact"]
     extra_css = _PRINT_CSS
     loc = LOCALE[lang]
-    sec = loc["sections"]
+    sec = dict(loc["sections"])
+    if market == "in":
+        sec["experience"] = INDIA["experience_heading"]
     _css = _CSS_TEMPLATE.replace("{zoom}", str(loc["zoom"]))
 
     # ── Header ──
@@ -720,7 +727,7 @@ def render_html(data: dict, lang: str = "en", generic: bool = False, market: str
     # The website is not printed: it is written for German employers and
     # would undercut the India CV, and the CV stands alone without it.
     if ph := contact.get("phone"):
-        contact_parts.append(f"tel {ph}" if "X" in ph else f"tel {_link(_tel_href(ph), ph)}")
+        contact_parts.append(f"tel {_link(_tel_href(ph), ph)}")
     if addr := contact.get("address", loc["address"]):
         contact_parts.append(f"addr {addr}")
 

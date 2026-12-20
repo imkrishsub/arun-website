@@ -60,17 +60,16 @@ education once and both pick it up.
 `--market in` (English only) swaps out what is written for a German employer:
 
 - no photo
-- no Chancenkarte tag
+- an "Immediate joiner" tag instead of the Chancenkarte tag
 - the profile's closing sentence about German residence and work authorization
-  becomes "Open to relocating anywhere in India and available to start
-  immediately"
-- the address reads "India"; footer and phone come from the `INDIA` table in
-  `generate_cv.py`
+  becomes one about international experience in Germany and relocating
+  anywhere in India
+- "Professional experience" instead of "Performance history"
+- address "India", the +91 phone, and an "Immediate joiner" footer
 
-The phone is a `+91 XXXXX XXXXX` placeholder, printed without a link, until the
-real number is put into `INDIA["phone"]`. If the site's profile wording
-changes so that Germany would still show up, the build stops with an error
-instead of printing it.
+All of it lives in the `INDIA` table in `generate_cv.py`. If the site's profile
+wording changes so that the German-residence sentence would still show up, the
+build stops with an error instead of printing it.
 
 No generated document (CV, cover letter, work authorization) prints the
 website: it is written for German employers. The CV content lives in the HTML pages — edit `index.html` / `de/index.html` and
