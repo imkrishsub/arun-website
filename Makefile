@@ -1,4 +1,4 @@
-.PHONY: cv cv-de cv-de-generic cv-all letter letter-de letter-all authorization authorization-de authorization-all desktop-build desktop-icons desktop-install desktop-quit
+.PHONY: cv cv-de cv-de-generic cv-in cv-all letter letter-de letter-all authorization authorization-de authorization-all desktop-build desktop-icons desktop-install desktop-quit
 
 cv:
 	python3 generate_cv.py --lang en
@@ -9,7 +9,11 @@ cv-de:
 cv-de-generic:
 	python3 generate_cv.py --lang de --generic
 
-cv-all: cv cv-de cv-de-generic
+# English CV for applications in India: no photo, no Germany-specific lines.
+cv-in:
+	python3 generate_cv.py --lang en --market in
+
+cv-all: cv cv-de cv-de-generic cv-in
 
 # Speculative cover letters. For a named vacancy pass the details through, e.g.
 #   python3 generate_cover_letter.py --lang de --company 'Muster GmbH' \

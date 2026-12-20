@@ -48,3 +48,41 @@ def test_bnp_tenure_claim_matches_role_dates():
     claimed = re.search(r"(\d+(?:\.\d+)?)\+?(?: years)?[^.—]{0,40}at BNP Paribas", profile)
     assert claimed, "profile should state the BNP Paribas tenure"
     assert float(claimed.group(1)) <= round(actual, 1)
+
+
+# India applications reuse the English page; nothing written for a German
+# employer may reach that CV.
+INDIA = generate_cv.for_india(DATA)
+
+
+def test_india_cv_drops_germany_content():
+    html = generate_cv.render_html(INDIA, "en", market="in")
+    assert not generate_cv.GERMANY_ONLY.search(html.split("<body>", 1)[1])
+    assert "+49" not in html
+
+
+def test_india_cv_states_relocation():
+    assert INDIA["description"].endswith(generate_cv.INDIA["summary_tail"])
+    html = generate_cv.render_html(INDIA, "en", market="in")
+    for line in generate_cv.INDIA["footer"]:
+        assert line in html
+
+
+def test_india_cv_has_no_photo_but_germany_does():
+    assert 'class="cv-photo"' not in generate_cv.render_html(INDIA, "en", market="in")
+    assert 'class="cv-photo"' in generate_cv.render_html(DATA, "en")
+
+
+def test_india_cv_keeps_experience():
+    assert INDIA["experience"] == DATA["experience"]
+
+
+def test_cv_does_not_print_website():
+    site = DATA["contact"]["website"]
+    for data, market in [(DATA, "de"), (INDIA, "in")]:
+        html = generate_cv.render_html(data, "en", market=market)
+        assert site not in html.split("<body>", 1)[1]
+
+
+def test_india_address_is_plain_india():
+    assert INDIA["contact"]["address"] == "India"

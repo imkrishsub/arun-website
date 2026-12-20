@@ -13,12 +13,17 @@ Arun-Murugan-Lebenslauf-print.pdf. --generic additionally drops the sought-role
 line under the name and in the footer, for applications outside reconciliation
 (--lang de --generic renders Arun-Murugan-Lebenslauf-generisch.pdf).
 
+--market in renders the English CV for applications in India
+(Arun-Murugan-CV-India.pdf): same content, but the Germany-specific parts
+(photo, Chancenkarte tag, residence sentence, footer, address, phone) are
+swapped for the INDIA profile below.
+
 Requirements:
     pip install -r requirements-cv.txt
     playwright install chromium
 
 Usage:
-    python generate_cv.py [--lang en|de] [--generic] [--source PAGE] [--output PDF]
+    python generate_cv.py [--lang en|de] [--market de|in] [--generic] [--source PAGE] [--output PDF]
 """
 
 from __future__ import annotations
@@ -89,6 +94,26 @@ LOCALE = {
         "address": "Deutschland",
     },
 }
+
+# Applications in India reuse the English page; only what is written for a
+# German employer changes. The site stays Germany-facing, so the swap happens
+# here rather than in index.html.
+INDIA = {
+    "footer": [
+        "Open to relocate anywhere in India",
+        "Available to start immediately",
+    ],
+    "address": "India",
+    # Placeholder until the real +91 number is supplied. Printed without a
+    # tel: link while it still contains X.
+    "phone": "+91 XXXXX XXXXX",
+    # Replaces the profile's closing sentence about German residence and
+    # work authorization, which means nothing to an Indian employer.
+    "summary_tail": "Open to relocating anywhere in India and available to start immediately.",
+}
+
+# Words that must not reach the India CV.
+GERMANY_ONLY = re.compile(r"Germany|Chancenkarte|sponsorship|visa", re.I)
 
 
 # ---------------------------------------------------------------------------
@@ -621,7 +646,21 @@ def _photo_data_uri(path: pathlib.Path) -> str:
     return f"data:image/jpeg;base64,{encoded}"
 
 
-def render_html(data: dict, lang: str = "en", generic: bool = False) -> str:
+def for_india(data: dict) -> dict:
+    """Return a copy of the extracted English CV data adapted for India."""
+    d = dict(data)
+    d["tags"] = [t for t in data["tags"] if not GERMANY_ONLY.search(t["text"])]
+    # The profile ends with the German-residence pitch; cut from there.
+    summary = re.split(r"\s*Already resident in Germany", data["description"], maxsplit=1)[0]
+    d["description"] = f"{summary.rstrip()} {INDIA['summary_tail']}"
+    d["contact"] = {**data["contact"], "phone": INDIA["phone"], "address": INDIA["address"]}
+    if GERMANY_ONLY.search(d["description"]):
+        # The site copy changed and the cut no longer removes the Germany pitch.
+        sys.exit("Error: India CV profile still mentions Germany — update for_india()")
+    return d
+
+
+def render_html(data: dict, lang: str = "en", generic: bool = False, market: str = "de") -> str:
     d = data
     contact = d["contact"]
     extra_css = _PRINT_CSS
@@ -678,10 +717,10 @@ def render_html(data: dict, lang: str = "en", generic: bool = False) -> str:
         contact_parts.append(f"mail {_link(f'mailto:{email}', email)}")
     if li := contact.get("linkedin"):
         contact_parts.append(f"in {_link(f'https://{li}', li)}")
-    if site := contact.get("website"):
-        contact_parts.append(f"www {_link(f'https://{site}', site)}")
+    # The website is not printed: it is written for German employers and
+    # would undercut the India CV, and the CV stands alone without it.
     if ph := contact.get("phone"):
-        contact_parts.append(f"tel {_link(_tel_href(ph), ph)}")
+        contact_parts.append(f"tel {ph}" if "X" in ph else f"tel {_link(_tel_href(ph), ph)}")
     if addr := contact.get("address", loc["address"]):
         contact_parts.append(f"addr {addr}")
 
@@ -692,7 +731,8 @@ def render_html(data: dict, lang: str = "en", generic: bool = False) -> str:
         f'<span class="cv-contact-item">{p}</span>' for p in contact_parts
     )
 
-    photo_uri = _photo_data_uri(REPO_ROOT / "arun.jpg")
+    # Indian finance recruiters don't expect a photo; a German Lebenslauf does.
+    photo_uri = "" if market == "in" else _photo_data_uri(REPO_ROOT / "arun.jpg")
     photo_html = (
         f'<div class="cv-photo"><img src="{photo_uri}" alt="Arun Murugan"></div>'
         if photo_uri
@@ -763,7 +803,8 @@ def render_html(data: dict, lang: str = "en", generic: bool = False) -> str:
 
     footer_ident = f"{person_name} &nbsp;·&nbsp; {role}" if role else person_name
     footer_html = "".join(
-        f'<div class="cv-footer-line">{line}</div>' for line in loc["footer"]
+        f'<div class="cv-footer-line">{line}</div>'
+        for line in (INDIA["footer"] if market == "in" else loc["footer"])
     )
 
     return f"""<!DOCTYPE html>
@@ -891,7 +932,15 @@ def main() -> None:
         action="store_true",
         help="Drop the sought-role line under the name and in the footer",
     )
+    parser.add_argument(
+        "--market",
+        choices=["de", "in"],
+        default="de",
+        help="Target job market: de (Germany, default) or in (India, English only)",
+    )
     args = parser.parse_args()
+    if args.market == "in" and args.lang != "en":
+        parser.error("--market in needs --lang en")
 
     defaults = {
         ("en", False): (REPO_ROOT / "index.html", REPO_ROOT / "Arun-Murugan-CV-print.pdf"),
@@ -900,6 +949,10 @@ def main() -> None:
         ("de", True): (REPO_ROOT / "de" / "index.html", REPO_ROOT / "Arun-Murugan-Lebenslauf-generisch.pdf"),
     }
     default_source, default_output = defaults[(args.lang, args.generic)]
+    if args.market == "in":
+        default_output = REPO_ROOT / (
+            "Arun-Murugan-CV-India-generic.pdf" if args.generic else "Arun-Murugan-CV-India.pdf"
+        )
 
     source = pathlib.Path(args.source) if args.source else default_source
     output = pathlib.Path(args.output) if args.output else default_output
@@ -909,7 +962,9 @@ def main() -> None:
 
     html_source = source.read_text(encoding="utf-8")
     data = extract(html_source)
-    cv_html = render_html(data, args.lang, generic=args.generic)
+    if args.market == "in":
+        data = for_india(data)
+    cv_html = render_html(data, args.lang, generic=args.generic, market=args.market)
 
     print(f"Rendering PDF → {output}")
     asyncio.run(_render_pdf(cv_html, output))

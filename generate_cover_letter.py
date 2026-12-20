@@ -66,7 +66,6 @@ STREET = ""
 COUNTRY = {"en": "Germany", "de": "Deutschland"}
 EMAIL = "arunmuruganmail@gmail.com"
 PHONE = "+49 (0)1603488387"
-WEBSITE = "arun-murugan.de"
 
 # German month names — strftime("%B") is locale-dependent and would print
 # English months on a machine without de_DE installed.
@@ -434,7 +433,6 @@ def render_html(
         f"addr {', '.join(p for p in (STREET, COUNTRY[lang]) if p)}",
         f"mail {_link(f'mailto:{EMAIL}', EMAIL)}",
         f"tel {_link(_tel_href(PHONE), PHONE)}",
-        f"www {_link(f'https://{WEBSITE}', WEBSITE)}",
     ]
     contact_html = "".join(
         f'<span class="lt-contact-item">{p}</span>' for p in contact_parts

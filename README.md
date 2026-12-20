@@ -45,12 +45,35 @@ site's aesthetic (IBM Plex Mono, gold accents) on a white background.
 | `make cv` | `index.html` | `Arun-Murugan-CV-print.pdf` |
 | `make cv-de` | `de/index.html` | `Arun-Murugan-Lebenslauf-print.pdf` |
 | `make cv-de-generic` | `de/index.html` | `Arun-Murugan-Lebenslauf-generisch.pdf` |
-| `make cv-all` | both | all three |
+| `make cv-in` | `index.html` | `Arun-Murugan-CV-India.pdf` |
+| `make cv-all` | both | all four |
 
 `--generic` drops the sought-role line under the name and in the footer, for
 applications outside securities operations.
 
-The CV content lives in the HTML pages — edit `index.html` / `de/index.html` and
+### Germany and India
+
+Both markets share one source: `index.html` feeds the English CV for Germany
+and, with `--market in`, the CV for India. Edit experience, skills and
+education once and both pick it up.
+
+`--market in` (English only) swaps out what is written for a German employer:
+
+- no photo
+- no Chancenkarte tag
+- the profile's closing sentence about German residence and work authorization
+  becomes "Open to relocating anywhere in India and available to start
+  immediately"
+- the address reads "India"; footer and phone come from the `INDIA` table in
+  `generate_cv.py`
+
+The phone is a `+91 XXXXX XXXXX` placeholder, printed without a link, until the
+real number is put into `INDIA["phone"]`. If the site's profile wording
+changes so that Germany would still show up, the build stops with an error
+instead of printing it.
+
+No generated document (CV, cover letter, work authorization) prints the
+website: it is written for German employers. The CV content lives in the HTML pages — edit `index.html` / `de/index.html` and
 re-run the build. Nothing is duplicated in the Python.
 
 ## Cover letter / Anschreiben

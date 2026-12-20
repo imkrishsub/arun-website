@@ -35,7 +35,7 @@ except ImportError:
         "  playwright install chromium"
     )
 
-from generate_cover_letter import COUNTRY, EMAIL, NAME, PHONE, STREET, WEBSITE, _tel_href
+from generate_cover_letter import COUNTRY, EMAIL, NAME, PHONE, STREET, _tel_href
 from generate_cv import _font_css
 
 REPO_ROOT = pathlib.Path(__file__).parent
@@ -495,7 +495,6 @@ def render_html(lang: str) -> str:
         f"addr {', '.join(p for p in (STREET, COUNTRY[lang]) if p)}",
         f"mail {_link(f'mailto:{EMAIL}', EMAIL)}",
         f"tel {_link(_tel_href(PHONE), PHONE)}",
-        f"www {_link(f'https://{WEBSITE}', WEBSITE)}",
     ]
     contact_html = "".join(
         f'<span class="wa-contact-item">{p}</span>' for p in contact_parts
