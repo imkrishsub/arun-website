@@ -181,6 +181,47 @@ It is the official form as published at arbeitsagentur.de (version EzB
 02/2024 at the time it was added) — re-download it from the source link in
 the overview's Sources section if a newer version is needed.
 
+## Job feed
+
+`jobsearch/` searches for finance-operations roles around one city and writes
+an Obsidian note, `Job feed - <city>.md`, to the folder set as `output_dir` in
+`jobsearch/config.json`. Rerun it any time: postings found by earlier runs stay
+in the note but lose their **new** mark.
+
+```bash
+make jobs                          # Baesweiler, radius from the config (100 km)
+make jobs CITY=Köln RADIUS=30
+python3 -m jobsearch run --city Düsseldorf --sources ba,englishjobs
+```
+
+Without `make` (Windows), run the `python3 -m jobsearch ...` form; use `python`
+on Windows. The web-search source needs a [Serper](https://serper.dev) key in
+the environment and is skipped without one:
+
+```bash
+export SERPER_API_KEY=...          # macOS, Linux
+$env:SERPER_API_KEY = "..."        # Windows PowerShell
+```
+
+| Source | What it searches |
+| --- | --- |
+| `ba` | Bundesagentur für Arbeit job board, by keyword, city and radius |
+| `personio` | Job feeds of the companies in the config's `watchlist` |
+| `englishjobs` | englishjobs.de city pages and NRW category pages |
+| `serper` | Google results for ads on Personio, Join, Greenhouse and similar boards |
+
+Each ad is checked with keyword rules on its full text where available: German
+required (with level), optional, not mentioned, likely (ad written in German),
+or unclear; temp agency work (Zeitarbeit), which the Chancenkarte likely rules
+out; a workplace abroad; seniority; and fit with Arun's profile. The note sorts
+ads into a shortlist, a check-by-hand list and a German-required list. The
+rules miss things, so read every ad before applying.
+
+Cities, radius, search terms, watchlist and profile keywords are all in
+`jobsearch/config.json`; a city without an entry there uses the defaults.
+Seen postings, fetched ad text and town coordinates are kept in
+`~/.arun-jobsearch/` (`state_dir`); delete it to start over.
+
 ## Desktop launcher
 
 `make desktop-build`, `desktop-icons`, `desktop-install`, `desktop-quit` build a

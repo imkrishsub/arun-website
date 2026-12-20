@@ -1,0 +1,82 @@
+{
+  "output_dir": "~/Axiom/Areas/Personal/Arun",
+  "state_dir": "~/.arun-jobsearch",
+  "default_radius_km": 50,
+  "min_fit": 5,
+  "max_rows": 80,
+
+  "cities": {
+    "Baesweiler": {
+      "radius_km": 100,
+      "englishjobs_cities": ["aachen", "cologne", "dusseldorf", "neuss", "bonn"],
+      "serper_places": ["Aachen", "Köln", "Düsseldorf"],
+      "related_note": "Target employers - English-friendly near Baesweiler"
+    },
+    "Köln": {
+      "radius_km": 30,
+      "englishjobs_cities": ["cologne", "bonn"],
+      "serper_places": ["Köln"]
+    },
+    "Düsseldorf": {
+      "radius_km": 30,
+      "englishjobs_cities": ["dusseldorf", "neuss"],
+      "serper_places": ["Düsseldorf"]
+    }
+  },
+
+  "ba": {
+    "max_pages": 2,
+    "detail_limit": 800,
+    "queries": [
+      "Accounts Payable", "Accounts Receivable", "Accountant", "Finance Operations", "Reconciliation",
+      "Payment Operations", "Billing", "Finance Assistant", "Finance Specialist", "Operations Specialist",
+      "Order to Cash", "Procure to Pay", "Back Office", "Settlement", "Invoice", "Fund Administration",
+      "Operations Analyst", "Treasury Operations",
+      "Kreditorenbuchhaltung", "Debitorenbuchhaltung", "Finanzbuchhaltung", "Zahlungsverkehr",
+      "Wertpapierabwicklung", "Backoffice", "Rechnungsprüfung"
+    ]
+  },
+
+  "englishjobs": {
+    "region": "nordrhein-westfalen",
+    "categories": ["accounting", "finance", "bookkeeping", "accounts-payable", "operations",
+                   "administration", "customer-service", "payroll"],
+    "max_pages": 3
+  },
+
+  "serper": {
+    "num": 10,
+    "templates": [
+      "site:jobs.personio.de \"{place}\" English (finance OR accounting OR operations OR \"back office\" OR reconciliation)",
+      "site:join.com \"{place}\" English (finance OR accounting OR operations OR \"back office\")",
+      "(site:job-boards.greenhouse.io OR site:jobs.lever.co OR site:jobs.ashbyhq.com OR site:recruitee.com) \"{place}\" (finance OR accounting OR operations)"
+    ]
+  },
+
+  "watchlist": [
+    {"name": "aixigo AG", "personio": "aixigo-ag"},
+    {"name": "cylib GmbH", "personio": "cylib-gmbh"},
+    {"name": "ACCURE", "personio": "accure"},
+    {"name": "LenioBio", "personio": "leniobio"}
+  ],
+
+  "profile": {
+    "positive": {
+      "unsolicited": 2, "initiativbewerbung": 2, "reconcil": 3, "abstimm": 2, "accounts payable": 3, "kreditor": 2, "accounts receivable": 3,
+      "debitor": 2, "invoice": 2, "rechnungsprüf": 2, "payment": 2, "zahlungsverkehr": 2, "settlement": 3,
+      "custody": 3, "securities": 3, "wertpapier": 3, "swift": 2, "back office": 2, "backoffice": 2,
+      "back-office": 2, "billing": 2, "treasury": 1, "finance operations": 3, "financial operations": 3,
+      "fund administration": 3, "bookkeep": 2, "buchhalt": 1, "accountant": 2, "accounting": 2,
+      "order to cash": 2, "procure to pay": 2, "intercompany": 2, "operations specialist": 2,
+      "operations analyst": 2, "finance specialist": 2, "finance assistant": 2, "finance associate": 2,
+      "commission": 1, "broker": 2, "excel": 1, "sap": 1, "finance": 1, "operations": 1
+    },
+    "negative": [
+      "engineer", "developer", "entwickler", "software", "architect", "nurse", "pflege", "arzt", "ärzt",
+      "physio", "therap", "driver", "fahrer", "mechani", "elektr", "vertrieb", "außendienst", "scientist",
+      "chemist", "techniker", "monteur", "koch", "kommissionier", "lager", "sales manager", "jurist",
+      "rechtsanwalt", "lawyer", "steuerfachangestellte", "auditor", "audit", "prüfer", "consultant", "berater",
+      "project manager", "projektleit", "tax ", "store", "verkäuf", "erp ", "electric", "administrator", "solution owner", "controlling"
+    ]
+  }
+}
