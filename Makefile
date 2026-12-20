@@ -1,4 +1,4 @@
-.PHONY: cv cv-de cv-de-generic cv-in cv-all letter letter-de letter-all authorization authorization-de authorization-all desktop-build desktop-icons desktop-install desktop-quit
+.PHONY: jobs cv cv-de cv-de-generic cv-in cv-all letter letter-de letter-all authorization authorization-de authorization-all desktop-build desktop-icons desktop-install desktop-quit
 
 cv:
 	python3 generate_cv.py --lang en
@@ -35,6 +35,12 @@ authorization-de:
 	python3 generate_work_authorization.py --lang de
 
 authorization-all: authorization authorization-de
+
+# Job feed for one city: searches the job boards and writes an Obsidian note.
+# Needs SERPER_API_KEY in the environment for the web-search source.
+CITY ?= Baesweiler
+jobs:
+	python3 -m jobsearch run --city "$(CITY)" $(if $(RADIUS),--radius $(RADIUS))
 
 desktop-build:
 	./scripts/desktop-build.sh
