@@ -43,6 +43,10 @@ def test_fixture_is_valid():
     ({"match": [["a", ""]]}, "match must be"),
     ({"recipient": "Musterstr. 1"}, "recipient must be"),
     ({"lang": "fr"}, "lang must be"),
+    ({"cost": ""}, "cost must be"),
+    ({"close": ["a"]}, "close must be"),
+    ({"footer": "one"}, "footer must be"),
+    ({"address": ""}, "address must be"),
 ])
 def test_invalid_spec_is_rejected(tmp_path, spec, error):
     with pytest.raises(ValueError, match=error):
@@ -58,6 +62,21 @@ def test_spec_text_is_escaped():
     assert "Ops &lt;team&gt; &amp; settlements" in html
     assert "A &amp; B" in html and "C &lt; D" in html
     assert "Fees &amp; commissions" in html
+
+
+def test_fixed_paragraphs_can_be_overridden():
+    html = gcl.render_html(
+        "en", recipient=[], cost="Agency & assignment", close="Call <me>",
+        enclosures="CV", footer=["Resident in Germany"], address="Aachen & Köln",
+    )
+    assert "addr Aachen &amp; Köln" in html
+    assert "<p>Agency &amp; assignment</p>" in html
+    assert "<p>Call &lt;me&gt;</p>" in html
+    assert gcl.LOCALE["en"]["cost"] not in html
+    assert gcl.LOCALE["en"]["close"][0] not in html
+    assert gcl.LOCALE["en"]["enclosures"] not in html
+    assert "Resident in Germany" in html
+    assert gcl.LOCALE["en"]["footer"][0] not in html
 
 
 def test_ref_is_appended_to_subject():
