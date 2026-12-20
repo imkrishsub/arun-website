@@ -222,6 +222,29 @@ Cities, radius, search terms, watchlist and profile keywords are all in
 Seen postings, fetched ad text and town coordinates are kept in
 `~/.arun-jobsearch/` (`state_dir`); delete it to start over.
 
+### Company finder
+
+```bash
+make discover CITY=Baesweiler
+python3 -m jobsearch watch voltfang    # add a company to the job feed's watchlist
+```
+
+`discover` needs `SERPER_API_KEY`. It writes `Company finder - <city>.md` next
+to the job feed, with two lists:
+
+- Companies near the city with a Personio job board, found through Google.
+  Each one's job feed is read and counted: ads at nearby offices, ads in
+  English, ads that fit Arun's profile, and of those, ads where German is
+  optional or not mentioned.
+- Leads to read by hand, from the searches under `discover.lead_queries` in
+  the config (Dutch- or Indian-owned firms, English as a working language, tax
+  advisers with international clients). Job boards and social networks are
+  dropped, but expect noise.
+
+`watch <slug>` adds a company to `watchlist` in `jobsearch/config.json`, so the
+next `make jobs` reads its feed. One run uses about 17 Serper searches per
+place in `serper_places`; a rerun on the same day reuses them.
+
 ## Desktop launcher
 
 `make desktop-build`, `desktop-icons`, `desktop-install`, `desktop-quit` build a
