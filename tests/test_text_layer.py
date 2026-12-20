@@ -56,3 +56,31 @@ def test_text_layer_is_clean(script, lang, tmp_path):
     for phrase in EXPECTED[(script, lang)]:
         assert phrase in text, f"{phrase!r} missing from extracted text"
     assert not FRAGMENTED.search(text), f"fragmented text: {FRAGMENTED.search(text).group()!r}"
+
+
+def test_india_cv_text_layer(tmp_path):
+    out = tmp_path / "out.pdf"
+    subprocess.run(
+        [sys.executable, "generate_cv.py", "--lang", "en", "--market", "in", "--output", str(out)],
+        cwd=REPO_ROOT, check=True, capture_output=True,
+    )
+    text = _text(out)
+    for phrase in ["ARUN MURUGAN", "PERFORMANCE HISTORY", "Open to relocate anywhere in India"]:
+        assert phrase in text, f"{phrase!r} missing from extracted text"
+    assert not re.search(r"Germany|Chancenkarte|sponsorship|\+49", text)
+    assert not FRAGMENTED.search(text)
+
+
+@pytest.mark.parametrize("script,lang", sorted(EXPECTED))
+def test_no_website_in_documents(script, lang, tmp_path):
+    # The site is written for German employers; no document links to it.
+    out = tmp_path / "out.pdf"
+    subprocess.run(
+        [sys.executable, script, "--lang", lang, "--output", str(out)],
+        cwd=REPO_ROOT, check=True, capture_output=True,
+    )
+    assert "arun-murugan.de" not in _text(out)
+    assert not any(
+        "arun-murugan.de" in str(a.get_object().get("/A", {}).get("/URI", ""))
+        for page in PdfReader(out).pages for a in page.get("/Annots") or []
+    )
