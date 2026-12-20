@@ -1,4 +1,4 @@
-.PHONY: jobs cv cv-de cv-de-generic cv-in cv-all letter letter-de letter-all authorization authorization-de authorization-all desktop-build desktop-icons desktop-install desktop-quit
+.PHONY: jobs discover cv cv-de cv-de-generic cv-in cv-all letter letter-de letter-all authorization authorization-de authorization-all desktop-build desktop-icons desktop-install desktop-quit
 
 cv:
 	python3 generate_cv.py --lang en
@@ -41,6 +41,10 @@ authorization-all: authorization authorization-de
 CITY ?= Baesweiler
 jobs:
 	python3 -m jobsearch run --city "$(CITY)" $(if $(RADIUS),--radius $(RADIUS))
+
+# Company finder: employers near CITY with a Personio job board, plus leads to read.
+discover:
+	python3 -m jobsearch discover --city "$(CITY)"
 
 desktop-build:
 	./scripts/desktop-build.sh
