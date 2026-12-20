@@ -1,8 +1,16 @@
 # arun-website
 
-Arun Murugan's personal site (`index.html`, English — the default — with German
-at `de/index.html`; old `/en/` links redirect to `/`), plus the document generators that turn it into
-print-ready PDFs.
+Generators for Arun Murugan's job-application PDFs. He applies in two
+markets, Germany and India:
+
+| Market | Documents |
+| --- | --- |
+| Germany | CV (English), Lebenslauf (German), cover letter / Anschreiben, cost-to-hire overview |
+| India | CV (English, `--market in`) |
+
+The CV content lives in `index.html` (English) and `de/index.html` (German).
+They were Arun's website, which is no longer maintained: treat them as the CV
+source, and judge changes by the PDFs, not the pages.
 
 ## Setup
 
@@ -72,7 +80,7 @@ wording changes so that the German-residence sentence would still show up, the
 build stops with an error instead of printing it.
 
 No generated document (CV, cover letter, work authorization) prints the
-website: it is written for German employers. The CV content lives in the HTML pages — edit `index.html` / `de/index.html` and
+website. The CV content lives in the HTML pages — edit `index.html` / `de/index.html` and
 re-run the build. Nothing is duplicated in the Python.
 
 ## Cover letter / Anschreiben
@@ -167,8 +175,8 @@ The overview names and links the **Erklärung zum Beschäftigungsverhältnis
 hire in Germany, and the actual document an employer files to give proof of
 a "concrete job offer" (§18 Abs. 2 AufenthG) without needing a signed
 contract yet. A blank copy is checked into the repo as
-`Erklaerung-zum-Beschaeftigungsverhaeltnis-EzB.pdf`, downloadable from the
-site's Work authorization section and listed as a cover-letter enclosure.
+`Erklaerung-zum-Beschaeftigungsverhaeltnis-EzB.pdf` and listed as a
+cover-letter enclosure.
 It is the official form as published at arbeitsagentur.de (version EzB
 02/2024 at the time it was added) — re-download it from the source link in
 the overview's Sources section if a newer version is needed.
