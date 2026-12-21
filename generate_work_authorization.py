@@ -74,9 +74,9 @@ LOCALE = {
             },
             {
                 "myth": "\u201cYou could not start until it is approved.\u201d",
-                "fact": "I can start <strong>immediately</strong> — up to 20 hours a week right "
-                "now, plus a two-week full-time trial, and I keep working throughout the "
-                "conversion.",
+                "fact": "I can start <strong>immediately</strong> with a two-week full-time "
+                "trial. With the Federal Employment Agency's pre-approval, the Ausländeramt can "
+                "grant full-time work at my first appointment.",
             },
         ],
         "stages_label": "How I get to full-time",
@@ -84,7 +84,7 @@ LOCALE = {
             {
                 "num": "1",
                 "title": "Job search — where I am now",
-                "detail": "Permit active. Up to 20h/week now, plus the full-time trial below.",
+                "detail": "Permit active. The two-week full-time trial below is possible now.",
             },
             {
                 "num": "2",
@@ -167,9 +167,10 @@ LOCALE = {
             },
             {
                 "myth": "\u201eSie könnten erst nach der Genehmigung anfangen.\u201c",
-                "fact": "Ich kann <strong>sofort</strong> anfangen — bis zu 20 Stunden pro Woche, "
-                "dazu die zweiwöchige Probebeschäftigung in Vollzeit, und ich arbeite während "
-                "der Umwandlung durchgehend weiter.",
+                "fact": "Ich kann <strong>sofort</strong> mit einer zweiwöchigen "
+                "Probebeschäftigung in Vollzeit anfangen. Mit der Vorabzustimmung der "
+                "Bundesagentur für Arbeit kann die Ausländerbehörde die Vollzeitbeschäftigung "
+                "bereits beim ersten Termin erlauben.",
             },
         ],
         "stages_label": "Mein Weg zur Vollzeitbeschäftigung",
@@ -177,7 +178,7 @@ LOCALE = {
             {
                 "num": "1",
                 "title": "Jobsuche — mein aktueller Stand",
-                "detail": "Titel aktiv. Jetzt bis zu 20 Std./Woche, dazu die Probebeschäftigung unten.",
+                "detail": "Titel aktiv. Die Probebeschäftigung unten ist schon jetzt möglich.",
             },
             {
                 "num": "2",
