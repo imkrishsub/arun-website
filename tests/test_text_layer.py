@@ -84,3 +84,15 @@ def test_no_website_in_documents(script, lang, tmp_path):
         "arun-murugan.de" in str(a.get_object().get("/A", {}).get("/URI", ""))
         for page in PdfReader(out).pages for a in page.get("/Annots") or []
     )
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_work_authorization_omits_weekly_hour_cap(lang):
+    # The 20 h/week cap reads as a risk to employers; the enclosure leads with
+    # the full-time trial and the BA pre-approval instead.
+    sys.path.insert(0, str(REPO_ROOT))
+    import generate_work_authorization as wa
+
+    html = wa.render_html(lang)
+    assert not re.search(r"20\s*(h|hours|Std|Stunden)", html)
+    assert "Probebeschäftigung" in html

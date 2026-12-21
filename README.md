@@ -176,8 +176,10 @@ most often end an application:
   system and no sponsorship fee — the point most often confused with UK sponsor
   licences and the US H-1B.
 - **"There would be a lot of paperwork."** One standard form, the EzB.
-- **"You could not start until it is approved."** He can work today at
-  20 h/week, plus a two-week full-time trial.
+- **"You could not start until it is approved."** He can start with a
+  two-week full-time trial; with the BA's pre-approval (Vorabzustimmung) the
+  Ausländeramt can grant full-time work at the first appointment. The weekly
+  hour cap is deliberately not mentioned, so it does not read as a risk.
 
 It then explains the conversion path to unrestricted full-time work — which a
 concrete job offer is enough to start, no signed contract required yet — and
